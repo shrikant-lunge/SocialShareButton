@@ -66,7 +66,7 @@ This guide shows where things are, and lists the files that must change together
 1. `src/social-share-button.js`
    - Constructor: set the default.
    - `updateOptions()`: decide whether the change should appear on a live instance, and implement it if so.
-   - `autoInitElement()`: add a `data-*` attribute if the value can be written as a string.
+   - `autoInitElement()`: add a `data-*` attribute if the value can be written as a string or boolean.
 2. Wrappers:
    - React: the prop, the constructor call, the `updateOptions` call and the effect's dependency array.
    - Preact: the prop, `latestOptionsRef`, the `updateOptions` call and the dependency array.

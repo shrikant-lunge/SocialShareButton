@@ -46,6 +46,13 @@ destroy()               removes listeners, timers, DOM, the scroll lock and the 
 ## Share flow
 
 ```text
+button click → nativeShare ? shareNative() : openModal()
+  ├─ native API unavailable or unsupported data → openModal()
+  └─ native API available → navigator.share({ title, text, url })
+                            → cancellation: no error/fallback
+                            → other failure: emit error, openModal()
+                            → resolve: emit success, call onShare("native", url)
+
 platform click → share(platform) → getShareURL(platform)
   ├─ no URL → emit social_share_error
   └─ URL    → emit social_share_click

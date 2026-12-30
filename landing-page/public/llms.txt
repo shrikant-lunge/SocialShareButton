@@ -64,7 +64,8 @@ Then render `<ShareButton share={{ url, title, platforms }} />`. Without `share`
 | `modalStyle` | string | `"default"` | `default`, or `preview` for a dialog that shows what is being shared: by default the page's title, description and `og:image`. When `url` is another page, also pass `title`. |
 | `preview` | object | `{}` | Content for `modalStyle: "preview"`: `element` (selector or Element to copy, such as one chat answer), `text`, `image` (URL, or `""` for none). |
 | `showButton` | boolean | `true` | `false` renders no button; call `openModal()` yourself. |
-| `onShare` / `onCopy` | function | `null` | `(platform, url)` / `(url)` |
+| `nativeShare` | boolean | `false` | Use `navigator.share()` from the button click when available; requires a secure context. Falls back to the dialog if unsupported or requested data cannot be shared. Cancellation does nothing; other errors emit `social_share_error` and open the dialog. |
+| `onShare` / `onCopy` | function | `null` | `(platform, url)` / `(url)`; native success uses platform `"native"`. |
 | `analytics`, `onAnalytics`, `analyticsPlugins` | | | Privacy-first events; the library never sends data itself. |
 
 Instance methods: `openModal()`, `closeModal()`, `updateOptions(options)`, `destroy()`.

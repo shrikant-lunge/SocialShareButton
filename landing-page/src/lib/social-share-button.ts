@@ -4,7 +4,10 @@ import { useTranslations } from "next-intl";
 import type { ButtonStyle, ModalStyle, PlatformId } from "./platforms";
 
 /** Text of the share dialog. The library also has labels for its QR code extension, which this site does not load. */
-export type ShareLabels = Record<"share" | "close" | "copy" | "copied" | "copyFailed" | "urlLabel" | "linkTitle", string>;
+export type ShareLabels = Record<
+  "share" | "close" | "copy" | "copied" | "copyFailed" | "urlLabel" | "linkTitle",
+  string
+>;
 
 /** Subset of the library's options used by this site (see repository README for all options). */
 export interface SocialShareButtonOptions {
@@ -20,6 +23,7 @@ export interface SocialShareButtonOptions {
   labels?: ShareLabels;
   buttonStyle?: ButtonStyle;
   modalStyle?: ModalStyle;
+  nativeShare?: boolean;
   buttonColor?: string;
   buttonHoverColor?: string;
   showButton?: boolean;
@@ -86,9 +90,7 @@ export function useShareLabels(modalStyle: ModalStyle): ShareLabels {
  * destroy + recreate cycle is the reliable way to reflect every option.
  * `options` must be referentially stable (memoize it) to avoid needless rebuilds.
  */
-export function useSocialShareButton(
-  options: Omit<SocialShareButtonOptions, "container"> | null
-) {
+export function useSocialShareButton(options: Omit<SocialShareButtonOptions, "container"> | null) {
   const containerRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<SocialShareButtonInstance | null>(null);
   const ready = useLibraryReady();

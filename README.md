@@ -84,6 +84,12 @@ You can also skip the second script. Any element with `data-social-share` become
 <div data-social-share data-button-style="primary" data-platforms="whatsapp,linkedin,email"></div>
 ```
 
+Add `data-native-share` to try the device share sheet first; the custom dialog remains the fallback:
+
+```html
+<div data-social-share data-native-share></div>
+```
+
 **More ways to start:** [try it in your browser](https://social-share-button.aossie.org), [watch the tutorial](https://youtu.be/cLJaT-8rEvQ), or give your AI coding agent [this prompt](.github/copilot/integrate-social-share-button.prompt.md) and let it add the button for you.
 
 ## Framework guides
@@ -500,7 +506,9 @@ import "@aossie-org/social-share-button/css";
 import SocialShareButton from "@aossie-org/social-share-button/react";
 
 export default function App() {
-  return <SocialShareButton buttonStyle="primary" platforms={["twitter", "linkedin"]} />;
+  return (
+    <SocialShareButton buttonStyle="primary" platforms={["twitter", "linkedin"]} nativeShare />
+  );
 }
 ```
 
@@ -518,7 +526,12 @@ npx shadcn@latest add AOSSIE-Org/SocialShareButton/share-button
 import { ShareButton } from "@/components/share-button";
 
 export default function Page() {
-  return <ShareButton variant="outline" share={{ platforms: ["whatsapp", "linkedin", "email"] }} />;
+  return (
+    <ShareButton
+      variant="outline"
+      share={{ nativeShare: true, platforms: ["whatsapp", "linkedin", "email"] }}
+    />
+  );
 }
 ```
 
@@ -534,6 +547,7 @@ new SocialShareButton({
   url: "https://example.com/launch",
   title: "We just launched",
   description: "See what we have been building.",
+  nativeShare: true,
   hashtags: ["launch", "opensource"],
   platforms: ["whatsapp", "twitter", "linkedin", "email"],
   theme: "light",
@@ -542,16 +556,35 @@ new SocialShareButton({
 
 ### What gets shared
 
-| Option        | Type   | Default                  | Description                           |
-| ------------- | ------ | ------------------------ | ------------------------------------- |
-| `url`         | string | The current page's URL   | Link to share                         |
-| `title`       | string | The current page's title | Headline                              |
-| `description` | string | `""`                     | Text after the headline               |
-| `hashtags`    | array  | `[]`                     | Hashtags without the `#`              |
-| `via`         | string | `""`                     | Your X username, without the `@`      |
-| `platforms`   | array  | All but email and QR     | Which platforms to show, in any order |
+| Option        | Type    | Default                  | Description                                                          |
+| ------------- | ------- | ------------------------ | -------------------------------------------------------------------- |
+| `url`         | string  | The current page's URL   | Link to share                                                        |
+| `title`       | string  | The current page's title | Headline                                                             |
+| `description` | string  | `""`                     | Text after the headline                                              |
+| `nativeShare` | boolean | `false`                  | Use the device share sheet when available; otherwise open the dialog |
+| `hashtags`    | array   | `[]`                     | Hashtags without the `#`                                             |
+| `via`         | string  | `""`                     | Your X username, without the `@`                                     |
+| `platforms`   | array   | All but email and QR     | Which platforms to show, in any order                                |
 
 Platforms are `whatsapp`, `facebook`, `twitter`, `linkedin`, `telegram`, `reddit`, `pinterest`, `discord`, `email` and `qrcode`. The last one needs the [QR code extension](#qr-code).
+
+### Native device sharing
+
+Set `nativeShare: true` to use the browser's native share sheet when a visitor clicks the library button:
+
+```js
+new SocialShareButton({
+  container: "#share-button",
+  nativeShare: true,
+  title: "Check this out",
+  description: "I found something interesting!",
+  url: window.location.href,
+});
+```
+
+The browser receives `title`, `description` as `text`, and `url`. `url` and `title` keep their usual current-page defaults. Native sharing requires a browser that supports the Web Share API in a secure context (HTTPS, or localhost) and is called directly from the click. When the API or requested share data is unavailable, the existing dialog opens instead. If the share is canceled, nothing else opens and no error event is emitted. Other native errors emit `social_share_error` and open the existing dialog. This option is `false` by default, so the existing dialog remains the default.
+
+The feature works through the React, Preact and Qwik wrappers with the same `nativeShare` option. Calling `openModal()` still opens the library dialog. After native sharing resolves, `onShare` receives `"native"` as its platform.
 
 <details>
 <summary><b>What each platform receives</b></summary>
@@ -752,14 +785,14 @@ document.addEventListener("social-share", (event) => {
 | `componentId`      | string   | `null`  | Name that tells several buttons apart         |
 | `debug`            | boolean  | `false` | Logs every event to the browser console       |
 
-| Event                      | When                           |
-| -------------------------- | ------------------------------ |
-| `social_share_popup_open`  | The dialog opens               |
-| `social_share_popup_close` | The dialog closes              |
-| `social_share_click`       | A visitor picks a platform     |
-| `social_share_success`     | The platform's page was opened |
-| `social_share_copy`        | The link is copied             |
-| `social_share_error`       | Sharing or copying fails       |
+| Event                      | When                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| `social_share_popup_open`  | The dialog opens                                                                   |
+| `social_share_popup_close` | The dialog closes                                                                  |
+| `social_share_click`       | A visitor picks a platform or starts native sharing                                |
+| `social_share_success`     | A platform's page was opened or native sharing resolved                            |
+| `social_share_copy`        | The link is copied                                                                 |
+| `social_share_error`       | Sharing or copying fails; native failures except cancellation also open the dialog |
 
 </details>
 

@@ -29,6 +29,7 @@ let container;
 let originalExecCommand;
 let originalUrl;
 let originalTitle;
+let originalSecureContext;
 
 function create(options = {}) {
   return new SocialShareButton({
@@ -41,6 +42,7 @@ function create(options = {}) {
 
 beforeEach(() => {
   originalExecCommand = Object.getOwnPropertyDescriptor(document, "execCommand");
+  originalSecureContext = Object.getOwnPropertyDescriptor(window, "isSecureContext");
   originalUrl = window.location.href;
   originalTitle = document.title;
   vi.useFakeTimers();
@@ -57,6 +59,11 @@ afterEach(() => {
   else delete document.execCommand;
   window.history.replaceState(window.history.state, "", originalUrl);
   document.title = originalTitle;
+  if (originalSecureContext) {
+    Object.defineProperty(window, "isSecureContext", originalSecureContext);
+  } else {
+    delete window.isSecureContext;
+  }
   document.body.innerHTML = "";
   document.body.style.overflow = "";
   SocialShareButton.openModalCount = 0;
@@ -367,6 +374,173 @@ describe("share", () => {
   });
 });
 
+describe("native sharing", () => {
+  const enableNativeShare = (share) => {
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+    vi.stubGlobal("navigator", { share });
+  };
+
+  it("uses the Web Share API with the configured title, description and URL", async () => {
+    const share = vi.fn(() => Promise.resolve());
+    const onShare = vi.fn();
+    const onAnalytics = vi.fn();
+    enableNativeShare(share);
+    const btn = create({
+      nativeShare: true,
+      title: "Check this out",
+      description: "Interesting content!",
+      url: "https://example.org/native",
+      onShare,
+      onAnalytics,
+    });
+
+    btn.button.click();
+    expect(share).toHaveBeenCalledWith({
+      title: "Check this out",
+      text: "Interesting content!",
+      url: "https://example.org/native",
+    });
+    expect(btn.isModalOpen).toBe(false);
+
+    await vi.waitFor(() =>
+      expect(onShare).toHaveBeenCalledWith("native", "https://example.org/native")
+    );
+    expect(onAnalytics.mock.calls.map(([event]) => event.eventName)).toEqual([
+      "social_share_click",
+      "social_share_success",
+    ]);
+    expect(btn.options.nativeShare).toBe(true);
+  });
+
+  it("opens the existing dialog when the Web Share API is unsupported", () => {
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+    vi.stubGlobal("navigator", {});
+    const btn = create({ nativeShare: true });
+
+    btn.button.click();
+
+    expect(btn.isModalOpen).toBe(true);
+  });
+
+  it("opens the existing dialog in an insecure context", () => {
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: false });
+    const share = vi.fn(() => Promise.resolve());
+    vi.stubGlobal("navigator", { share });
+    const btn = create({ nativeShare: true });
+
+    btn.button.click();
+
+    expect(share).not.toHaveBeenCalled();
+    expect(btn.isModalOpen).toBe(true);
+  });
+
+  it("falls back when the browser cannot share the requested data", () => {
+    const share = vi.fn(() => Promise.resolve());
+    const canShare = vi.fn(() => false);
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+    vi.stubGlobal("navigator", { share, canShare });
+    const btn = create({ nativeShare: true });
+
+    btn.button.click();
+
+    expect(canShare).toHaveBeenCalledWith({
+      title: "Hello & welcome",
+      url: "https://example.org/page?a=1&b=2",
+    });
+    expect(share).not.toHaveBeenCalled();
+    expect(btn.isModalOpen).toBe(true);
+  });
+
+  it("does not report an error or open the dialog when native sharing is cancelled", async () => {
+    const onAnalytics = vi.fn();
+    enableNativeShare(() =>
+      Promise.reject(Object.assign(new Error("cancelled"), { name: "AbortError" }))
+    );
+    const btn = create({ nativeShare: true, onAnalytics });
+
+    btn.button.click();
+    await vi.waitFor(() => expect(onAnalytics).toHaveBeenCalled());
+
+    await Promise.resolve();
+
+    expect(onAnalytics.mock.calls.map(([event]) => event.eventName)).toEqual([
+      "social_share_click",
+    ]);
+    expect(btn.isModalOpen).toBe(false);
+  });
+
+  it("reports native errors and falls back to the existing dialog", async () => {
+    const onAnalytics = vi.fn();
+    enableNativeShare(() =>
+      Promise.reject(Object.assign(new Error("permission denied"), { name: "NotAllowedError" }))
+    );
+    const btn = create({ nativeShare: true, onAnalytics });
+
+    btn.button.click();
+    await vi.waitFor(() => expect(btn.isModalOpen).toBe(true));
+
+    expect(onAnalytics.mock.calls.map(([event]) => event.eventName)).toEqual([
+      "social_share_click",
+      "social_share_error",
+      "social_share_popup_open",
+    ]);
+    expect(onAnalytics.mock.calls[1][0]).toMatchObject({
+      platform: "native",
+      errorMessage: "permission denied",
+    });
+  });
+
+  it("keeps the existing dialog behavior when native sharing is disabled", () => {
+    const share = vi.fn(() => Promise.resolve());
+    enableNativeShare(share);
+    const btn = create();
+
+    btn.button.click();
+
+    expect(share).not.toHaveBeenCalled();
+    expect(btn.isModalOpen).toBe(true);
+  });
+
+  it("keeps programmatic openModal calls on the existing dialog", () => {
+    const share = vi.fn(() => Promise.resolve());
+    enableNativeShare(share);
+    const btn = create({ nativeShare: true });
+
+    btn.openModal();
+
+    expect(share).not.toHaveBeenCalled();
+    expect(btn.isModalOpen).toBe(true);
+  });
+
+  it("can be constructed without browser globals during server-side rendering", () => {
+    const browserWindow = window;
+    const browserDocument = document;
+    vi.stubGlobal("window", undefined);
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("navigator", undefined);
+
+    let btn;
+    expect(() => {
+      btn = new SocialShareButton({ nativeShare: true });
+    }).not.toThrow();
+    expect(btn.options.nativeShare).toBe(true);
+
+    vi.stubGlobal("window", browserWindow);
+    vi.stubGlobal("document", browserDocument);
+  });
+
+  it("falls back when the Web Share API throws synchronously", () => {
+    enableNativeShare(() => {
+      throw new Error("blocked");
+    });
+    const btn = create({ nativeShare: true });
+
+    btn.button.click();
+
+    expect(btn.isModalOpen).toBe(true);
+  });
+});
+
 describe("copyLink", () => {
   it("uses the Clipboard API, shows feedback, then resets it", async () => {
     const writeText = vi.fn(() => Promise.resolve());
@@ -648,6 +822,17 @@ describe("destroy", () => {
 });
 
 describe("auto-init from data attributes", () => {
+  it("enables native sharing from data-native-share", async () => {
+    const el = document.createElement("div");
+    el.setAttribute("data-social-share", "");
+    el.setAttribute("data-native-share", "");
+    document.body.appendChild(el);
+
+    await vi.advanceTimersByTimeAsync(20);
+
+    expect(el._socialShareButtonInstance.options.nativeShare).toBe(true);
+  });
+
   it("creates an instance for [data-social-share] elements added to the page", async () => {
     const el = document.createElement("div");
     el.setAttribute("data-social-share", "");

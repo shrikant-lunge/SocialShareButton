@@ -69,6 +69,7 @@ class SocialShareButton {
       customClass: options.customClass || "",
       buttonColor: options.buttonColor || "",
       buttonHoverColor: options.buttonHoverColor || "",
+      nativeShare: options.nativeShare === true,
       onShare: options.onShare || null,
       onCopy: options.onCopy || null,
       container: options.container || null,
@@ -474,8 +475,14 @@ class SocialShareButton {
 
     // Button click to open modal
     if (this.button) {
-      const openModalHandler = () => this.openModal();
-      this.addEventListener(this.button, "click", openModalHandler);
+      const buttonClickHandler = () => {
+        if (this.options.nativeShare) {
+          this.shareNative();
+        } else {
+          this.openModal();
+        }
+      };
+      this.addEventListener(this.button, "click", buttonClickHandler);
     }
 
     // Modal overlay click to close
@@ -677,6 +684,71 @@ class SocialShareButton {
         errorMessage: `No share URL configured for platform: ${platform}`,
       });
     }
+  }
+
+  shareNative() {
+    const shareApi = typeof navigator !== "undefined" ? navigator.share : null;
+    if (
+      typeof window === "undefined" ||
+      window.isSecureContext === false ||
+      typeof shareApi !== "function"
+    ) {
+      this.openModal();
+      return;
+    }
+
+    const sharedUrl = this.options.url;
+    const shareData = {
+      title: this.options.title,
+      url: sharedUrl,
+    };
+    if (this.options.description) {
+      shareData.text = this.options.description;
+    }
+
+    if (typeof navigator.canShare === "function") {
+      try {
+        if (!navigator.canShare(shareData)) {
+          this.openModal();
+          return;
+        }
+      } catch (error) {
+        this._handleNativeShareError(error);
+        return;
+      }
+    }
+
+    this._emit("social_share_click", "share", { platform: "native" });
+
+    let result;
+    try {
+      // Call the Web Share API in the click handler to preserve transient user activation.
+      result = navigator.share(shareData);
+    } catch (error) {
+      this._handleNativeShareError(error);
+      return;
+    }
+
+    Promise.resolve(result).then(
+      () => {
+        if (this.isDestroyed) return;
+        this._emit("social_share_success", "share", { platform: "native" });
+        if (this.options.onShare) {
+          this.options.onShare("native", sharedUrl);
+        }
+      },
+      (error) => this._handleNativeShareError(error)
+    );
+  }
+
+  _handleNativeShareError(error) {
+    if (this.isDestroyed || error?.name === "AbortError") return;
+
+    this._emit("social_share_error", "error", {
+      platform: "native",
+      errorMessage: error?.message || "Native sharing failed",
+    });
+    this.openModal();
   }
 
   copyLink() {
@@ -1234,6 +1306,10 @@ SocialShareButton.instances = new Set();
 
     if (element.hasAttribute("data-show-button")) {
       options.showButton = element.getAttribute("data-show-button") !== "false";
+    }
+
+    if (element.hasAttribute("data-native-share")) {
+      options.nativeShare = element.getAttribute("data-native-share") !== "false";
     }
 
     new SocialShareButton(options);

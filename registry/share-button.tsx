@@ -31,6 +31,8 @@ export interface ShareOptions {
   via?: string;
   /** Defaults to every platform except email. */
   platforms?: SharePlatform[];
+  /** Use the device's share sheet when available; otherwise open the library dialog. */
+  nativeShare?: boolean;
   /** Defaults to the theme of the page: dark when <html> has the "dark" class. */
   theme?: "dark" | "light";
   modalPosition?: "center" | "bottom";

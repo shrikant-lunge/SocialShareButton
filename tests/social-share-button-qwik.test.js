@@ -107,6 +107,7 @@ describe("Qwik wrapper", () => {
       buttonStyle: "primary",
       modalPosition: "bottom",
       modalStyle: "preview",
+      nativeShare: true,
       preview: { text: "One answer" },
     };
     await mount(props);
@@ -141,6 +142,16 @@ describe("Qwik wrapper", () => {
       preview: { text: "Second answer" },
       labels: { share: "Teilen" },
     });
+  });
+
+  it("recreates the button when nativeShare changes", async () => {
+    const setProps = await mountInParent({ nativeShare: false });
+    const before = instance();
+
+    await setProps({ nativeShare: true });
+
+    expect(instance()).not.toBe(before);
+    expect(instance().options.nativeShare).toBe(true);
   });
 
   it("removes the button and the popup on unmount", async () => {

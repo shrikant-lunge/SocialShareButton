@@ -15,6 +15,7 @@ interface Props {
   buttonStyle?: 'default' | 'primary' | 'compact' | 'icon-only';
   modalPosition?: 'center' | 'top' | 'bottom';
   modalStyle?: 'default' | 'preview';
+  nativeShare?: boolean;
   /** Content of the preview modal. `element` is a CSS selector, read each time the modal opens. */
   preview?: { text?: string; image?: string; element?: string };
   onShare?: QRL<(platform: string, url: string) => void>;
@@ -28,6 +29,7 @@ export const SocialShareButton = component$<Props>((props) => {
   useVisibleTask$(({ track, cleanup }) => {
     // Rerun on label changes: cleanup destroys the old instance and a new one is created with the new labels
     track(() => props.labels);
+    track(() => props.nativeShare);
     if (typeof window !== 'undefined' && (window as any).SocialShareButton && containerRef.value) {
       const shareButton = new (window as any).SocialShareButton({
         container: containerRef.value,
@@ -45,6 +47,7 @@ export const SocialShareButton = component$<Props>((props) => {
         buttonStyle: props.buttonStyle || 'default',
         modalPosition: props.modalPosition || 'center',
         modalStyle: props.modalStyle || 'default',
+        nativeShare: props.nativeShare || false,
         preview: props.preview,
         onShare: props.onShare,
         onCopy: props.onCopy,

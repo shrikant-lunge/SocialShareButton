@@ -38,6 +38,8 @@ Behavior that has surprised contributors or that is easy to break. Check the rel
 
 ## Sharing
 
+- **Native sharing is opt-in.** It runs only from the main button click, requires a secure context and a supported share payload, and falls back to the dialog when unavailable. `AbortError` means the visitor canceled; other errors emit an error and open the dialog.
+- **Programmatic `openModal()` stays custom.** `nativeShare` does not replace explicit modal control or platform-button behavior.
 - **`social_share_success` means the share was started, not completed.** It fires even when the browser blocks the popup.
 - **A blocked popup cannot be detected from `window.open()` here.** The call uses `noopener`, which makes it return `null` every time. Do not remove `noopener` just to detect blocking: it stops the opened page from controlling the host page.
 - **Discord has no share URL.** The library copies the link and opens Discord, so clipboard failures matter there.

@@ -44,6 +44,8 @@ const reactEffectBody = `  useEffect(() => {
 
       shareButtonRef.current = new window.SocialShareButton({
         container: "#share-button",
+        // Optional: use the device share sheet when available, with the dialog as fallback.
+        // nativeShare: true,
       });
       initRef.current = true;
     };
@@ -129,6 +131,8 @@ function Header() {
 
     shareButtonRef.current = new window.SocialShareButton({
       container: "#share-button",
+      // Optional: use the device share sheet when available, with the dialog as fallback.
+      // nativeShare: true,
     });
     initRef.current = true;
 
@@ -260,6 +264,8 @@ ${reactEffectBody}`,
 // (e.g. in mounted(), ngAfterViewInit(), or useEffect()):
 new window.SocialShareButton({
   container: "#share-button",
+  // Optional: use the device share sheet when available, with the dialog as fallback.
+  // nativeShare: true,
 });`,
     },
   },
@@ -288,6 +294,8 @@ export default function Header() {
 
     shareButtonRef.current = new window.SocialShareButton({
       container: "#share-button",
+      // Optional: use the device share sheet when available, with the dialog as fallback.
+      // nativeShare: true,
     });
     initRef.current = true;
 
@@ -325,6 +333,8 @@ export default function Header() {
       code: `<script>
   new SocialShareButton({
     container: "#share-button",
+    // Optional: use the device share sheet when available, with the dialog as fallback.
+    // nativeShare: true,
   });
 </script>`,
     },

@@ -100,6 +100,14 @@ describe.each([
     expect(shared()).toEqual(FIXED);
   });
 
+  it("passes nativeShare through and updates it", async () => {
+    await render({ nativeShare: true });
+    expect(instance().options.nativeShare).toBe(true);
+
+    await render({ nativeShare: false });
+    expect(instance().options.nativeShare).toBe(false);
+  });
+
   it("shares the new url and title when the props change", async () => {
     await render(FIXED);
     const next = { url: "https://example.org/next", title: "Next title" };
