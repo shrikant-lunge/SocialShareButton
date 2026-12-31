@@ -243,6 +243,33 @@ describe("DemoLauncher code tab", () => {
     );
   });
 
+  it("uses native sharing in the live preview and includes it in code only when enabled", async () => {
+    loadShareLibrary();
+    openDemo();
+    await waitFor(() => expect(live()).toBeDefined());
+
+    const nativeShareGroup = group("nativeShare");
+    const on = nativeShareGroup.getByRole("button", { name: message("en", "Demo.on") });
+    const off = nativeShareGroup.getByRole("button", { name: message("en", "Demo.off") });
+    expect(off.getAttribute("aria-pressed")).toBe("true");
+    expect(live().options.nativeShare).toBeUndefined();
+
+    fireEvent.click(on);
+    expect(on.getAttribute("aria-pressed")).toBe("true");
+    expect(live().options.nativeShare).toBe(true);
+
+    fireEvent.click(screen.getByRole("tab", { name: message("en", "Demo.code") }));
+    expect(codeText()).toContain("  nativeShare: true,");
+
+    fireEvent.click(screen.getByRole("tab", { name: message("en", "Demo.preview") }));
+    await waitFor(() => expect(live()?.options.nativeShare).toBe(true));
+    fireEvent.click(off);
+    expect(live().options.nativeShare).toBeUndefined();
+
+    fireEvent.click(screen.getByRole("tab", { name: message("en", "Demo.code") }));
+    expect(codeText()).not.toContain("nativeShare");
+  });
+
   it("adds custom text, colors and dialog to the snippet only when they differ from the defaults", () => {
     openDemo();
     fireEvent.click(group("modalStyle").getByRole("button", { name: message("en", "Demo.modalStyles.default") }));

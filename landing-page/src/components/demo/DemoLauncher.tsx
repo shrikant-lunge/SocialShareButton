@@ -81,6 +81,7 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
   const [theme, setTheme] = useState<"light" | "dark">(resolvedTheme === "light" ? "light" : "dark");
   const [buttonStyle, setButtonStyle] = useState<ButtonStyle>("primary");
   const [modalStyle, setModalStyle] = useState<ModalStyle>("preview");
+  const [nativeShare, setNativeShare] = useState(false);
   const [platforms, setPlatforms] = useState<PlatformId[]>(defaultPlatforms);
   const [color, setColor] = useState<string>("");
   const [buttonText, setButtonText] = useState("Share");
@@ -89,6 +90,7 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
   const config = useMemo(() => {
     const snippet: Record<string, unknown> = { container: "#share-button", theme, buttonStyle };
     if (modalStyle !== "default") snippet.modalStyle = modalStyle;
+    if (nativeShare) snippet.nativeShare = true;
     snippet.platforms = platforms;
     if (buttonText.trim() && buttonText.trim() !== "Share") snippet.buttonText = buttonText.trim();
     if (color) {
@@ -96,7 +98,7 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
       snippet.buttonHoverColor = darken(color);
     }
     return snippet;
-  }, [theme, buttonStyle, modalStyle, platforms, color, buttonText]);
+  }, [theme, buttonStyle, modalStyle, nativeShare, platforms, color, buttonText]);
 
   const labels = useShareLabels(modalStyle);
   const options = useMemo(
@@ -112,13 +114,14 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
             theme,
             buttonStyle,
             modalStyle,
+            ...(nativeShare ? { nativeShare: true } : {}),
             labels,
             platforms,
             buttonText: buttonText.trim() || "Share",
             buttonColor: color,
             buttonHoverColor: color ? darken(color) : "",
           },
-    [locale, t, theme, buttonStyle, modalStyle, labels, platforms, buttonText, color]
+    [locale, t, theme, buttonStyle, modalStyle, nativeShare, labels, platforms, buttonText, color]
   );
 
   const { containerRef, ready } = useSocialShareButton(tab === "preview" ? options : null);
@@ -268,6 +271,15 @@ function DemoDialog({ onClose }: { onClose: () => void }) {
               value={modalStyle}
               onChange={setModalStyle}
               options={modalStyles.map((style) => ({ value: style, label: t(`modalStyles.${style}`) }))}
+            />
+            <Segmented
+              label={t("nativeShare")}
+              value={nativeShare ? "on" : "off"}
+              onChange={(value) => setNativeShare(value === "on")}
+              options={[
+                { value: "on", label: t("on") },
+                { value: "off", label: t("off") },
+              ]}
             />
 
             <fieldset>

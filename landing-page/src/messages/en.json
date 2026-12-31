@@ -330,6 +330,9 @@
       "icon-only": "Icon only"
     },
     "modalStyle": "Share dialog",
+    "nativeShare": "Native sharing",
+    "on": "On",
+    "off": "Off",
     "modalStyles": {
       "default": "Default",
       "preview": "With preview"

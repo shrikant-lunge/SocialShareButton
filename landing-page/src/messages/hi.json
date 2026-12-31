@@ -330,6 +330,9 @@
       "icon-only": "केवल आइकन"
     },
     "modalStyle": "शेयर डायलॉग",
+    "nativeShare": "नेटिव शेयरिंग",
+    "on": "चालू",
+    "off": "बंद",
     "modalStyles": {
       "default": "डिफ़ॉल्ट",
       "preview": "प्रीव्यू के साथ"
